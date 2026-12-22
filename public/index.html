@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Blackout</title>
+<meta name="description" content="Blackout: generator hours, outage checklist, service and fuel">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#18203F">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="favicon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Blackout">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+/* Blackout. One dark street. Yellow is light: it shows what is on, live, or next to press. Coral is only for what needs doing. */
+@font-face{font-family:Bricolage;src:url(fonts/bricolage.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"B612 Mono";src:url(fonts/b612-mono-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:dark;--sky:#18203F;--night:#070B1C;--panel:#1D2650;--line:#2A3463;--edge:#6F7BB5;--ink:#F3F4FB;--muted:#BFC6E6;--lit:#FFD25C;--due:#FF9C86;--on:#18203F}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--night);color:var(--ink);font:400 17px/1.45 Bricolage,system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+h1,h2,h3,h4,p,ol,ul{margin:0}
+h1{font-weight:800;font-size:34px;line-height:1.08;font-variant-numeric:tabular-nums;text-wrap:balance}
+h2{font-weight:700;font-size:22px;line-height:1.2}
+h3{font-weight:700;font-size:20px;line-height:1.25}
+h4{font-weight:700;font-size:17px;margin-top:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--lit)}
+:focus-visible{outline:3px solid var(--lit);outline-offset:3px}
+.muted{color:var(--muted)}.due{color:var(--due)}.lit{color:var(--lit)}
+.num{font-variant-numeric:tabular-nums}
+#app{max-width:560px;margin:0 auto;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+.sky{background:var(--sky);padding-top:env(safe-area-inset-top)}
+.head{padding:30px 24px 0;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.on .head h1{font-size:clamp(25px,7.4vw,34px);white-space:nowrap}
+.head p{margin-top:6px;color:var(--muted)}
+.page>.head{padding-bottom:20px}
+.page{padding-top:env(safe-area-inset-top)}
+.set{flex:none;background:none;border:0;padding:0;width:44px;height:44px;margin:-4px -10px 0 0;color:var(--muted)}
+.house{display:block;width:100%;height:206px;margin-top:4px}
+.house .w{fill:#26305A}.house .dr{fill:var(--sky)}.house .glow{opacity:0}
+.on .house .w,.on .house .dr{fill:var(--lit)}.on .house .glow{opacity:.13}
+@media (prefers-reduced-motion:no-preference){
+ .just .house .w,.just .house .dr{animation:lit .5s steps(2) backwards}.just .house .w2{animation-delay:.35s}.just .house .dr{animation-delay:.7s}
+ .just .house .glow{animation:glow .6s .7s backwards}
+ .strip.ease{transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+}
+@keyframes lit{0%{fill:#26305A}50%{fill:#8a7440}100%{fill:var(--lit)}}@keyframes glow{from{opacity:0}}
+.meter{display:block;width:calc(100% - 40px);margin:18px 20px 0;background:var(--panel);border:0;border-radius:12px;padding:12px 12px 10px;text-align:left}
+.cells{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;font:700 50px/84px "B612 Mono",ui-monospace,Menlo,monospace;text-align:center}
+.cell{height:84px;overflow:hidden;background:#E9ECF8;color:var(--on);border-radius:5px;display:block}
+.cell:last-child{background:var(--lit)}
+.strip{display:block;will-change:transform}.strip i{display:block;height:84px;font-style:normal}
+.cap{margin-top:9px;display:flex;justify-content:space-between;color:#D5DAF0;font-size:16px}
+.cap u{text-underline-offset:4px;text-decoration-color:var(--edge)}
+.acts{padding:16px 20px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.btn{min-height:48px;padding:8px 16px;border-radius:10px;border:2px solid var(--edge);background:transparent;font-weight:600;font-size:17px;line-height:1.2}
+.btn.big{min-height:60px;font-weight:700;font-size:18px;padding:8px 10px}
+.btn.go{background:var(--lit);border-color:var(--lit);color:var(--on)}
+.btn.stop{background:var(--ink);border-color:var(--ink);color:var(--on)}
+.btn.bad{border-color:var(--due);color:var(--due)}
+.btn.wide{width:100%;grid-column:1/-1}
+.btn:active{transform:translateY(1px)}
+.link{background:none;border:0;padding:10px 0;color:var(--lit);font-weight:600;text-decoration:underline;text-underline-offset:4px;min-height:44px}
+.rows{padding:12px 24px 0}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 0;width:100%;background:none;border:0;text-align:left;min-height:48px}
+.row+.row,.rows>*+.row{border-top:1px solid var(--line)}
+.row b{font-size:20px;line-height:1.15;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.sec{padding:22px 24px 0}
+.sec>h2{margin-bottom:4px}
+.item{border-top:1px solid var(--line);padding:14px 0}
+.sec>h2+.item,.sec>.item:first-child{border-top:0}
+.top{display:flex;justify-content:space-between;gap:14px;align-items:center}
+.top>div{flex:1}
+.item .nm{font-weight:600;font-size:18px;line-height:1.25}
+.item p{font-size:16px}
+.more{padding:6px 0 4px;display:grid;gap:10px}
+.more ul{padding:0;list-style:none;font-size:16px;color:var(--muted)}
+.tank{height:14px;border-radius:4px;background:var(--panel);overflow:hidden;margin:10px 0 8px}.tank i{display:block;height:100%;background:var(--lit)}
+.two{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.warn{margin:0 20px 6px;background:#3A1D22;border-radius:12px;padding:14px 16px;font-size:16px}
+.note{margin:16px 20px 0;background:var(--panel);border-radius:12px;padding:14px 16px;display:grid;gap:10px}
+.step{display:grid;grid-template-columns:32px 1fr;gap:12px;padding:13px 0;border-top:1px solid var(--line);align-items:start}
+.step input{appearance:none;-webkit-appearance:none;width:30px;height:30px;margin:0;border:2px solid var(--edge);border-radius:6px;cursor:pointer;display:grid;place-items:center}
+.step input:checked{background:var(--lit);border-color:var(--lit)}
+.step input:checked::after{content:"";width:8px;height:15px;border:solid var(--on);border-width:0 3.5px 3.5px 0;transform:translateY(-2px) rotate(45deg)}
+.step label{display:block;cursor:pointer;padding:2px 0}
+.step.done label{color:var(--muted)}
+.step .btn{margin-top:10px}
+.g{padding:22px 24px 0}.g ol{margin-top:10px;padding-left:1.5em;display:grid;gap:10px}.g li{padding-left:4px}.g li::marker{color:var(--lit);font-weight:700}.g>p{margin-top:12px}.g h4+.chips{margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:46px;padding:6px 14px;border-radius:10px;border:2px solid var(--line);background:transparent;font-weight:600;font-size:16px}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--on)}
+.seg{padding:0 24px 16px}
+table{width:100%;border-collapse:collapse;font-size:16px}td{padding:11px 0;border-top:1px solid var(--line);vertical-align:top}tr:first-child td{border-top:0}td:first-child{color:var(--muted);width:40%;padding-right:12px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--night);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav>div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav button{position:relative;min-height:52px;padding:0;background:none;border:0;color:var(--muted);font-weight:600;font-size:15px}
+nav button[aria-current]{color:var(--lit)}
+nav .dot{position:absolute;top:1px;left:50%;transform:translateX(18px);min-width:19px;height:19px;border-radius:10px;padding:0 5px;background:var(--due);color:var(--on);font-size:13px;line-height:19px;font-weight:700}
+nav .dot.l{background:var(--lit);min-width:10px;width:10px;height:10px;padding:0}
+dialog{border:0;padding:0;color:var(--ink);background:var(--sky);width:min(560px,100%);max-width:100%;max-height:88dvh;margin:auto auto 0;border-radius:16px 16px 0 0;overflow:auto}
+@media (min-width:600px){dialog{margin:auto;border-radius:16px}}
+dialog::backdrop{background:rgba(3,5,14,.72)}
+dialog form{padding:22px 22px calc(22px + env(safe-area-inset-bottom));display:grid;gap:16px}
+.f{display:grid;gap:6px;font-size:16px;color:var(--muted)}
+.f input,.f select,.f textarea{width:100%;min-height:50px;padding:10px 12px;border-radius:8px;border:2px solid var(--line);background:var(--night);color:var(--ink);font-size:17px}
+.f textarea{min-height:84px;resize:vertical}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+.ck{display:flex;gap:12px;align-items:center;min-height:44px}.ck input{width:24px;height:24px;accent-color:var(--lit)}
+.end{display:flex;gap:10px}.end .btn{flex:1}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));margin:0 auto;max-width:480px;background:var(--ink);color:var(--on);border-radius:10px;padding:6px 16px;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:14px;font-weight:600;z-index:9}
+#toast button{background:none;border:0;color:var(--on);font-weight:700;text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:0 4px;flex:none}
+.gate{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:32px 28px;max-width:440px;margin:0 auto}
+.gate img{width:104px;height:104px;border-radius:24px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav" aria-label="Sections" hidden><div id="tabs"></div></nav>
+<dialog id="dlg" aria-labelledby="dt"></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-auth-compat.js"></script>
+<script src="vendor/firebase-firestore-compat.js"></script>
+<script>
+"use strict";
+const DAY=864e5,HOUR=36e5,CHECK_EVERY=2*HOUR;
+const FUELS=[["gas","Gasoline"],["propane","Propane"],["ng","Natural gas"]];
+const PURPOSES=[["outage","Power outage"],["exercise","Exercise run"],["test","Test"],["other","Other"]];
+const LIMIT={gas:9000,propane:8100,ng:7200}; // running watts
+const SRC={"Manual":"This comes from the owner's manual.","Check p.30":"This is on the manual's maintenance table. Confirm the interval on page 30 of your printed manual.","Suggested":"This is good practice; the manual leaves it open.","Your schedule":"You chose this interval."};
+const TASKS = [
+  {id:"oil", short:"Oil change", name:"Change engine oil", hrs:50, days:180, firstHrs:30, src:"Check p.30",
+   detail:"SAE 10W-30, 1.3 qt. Drain warm through the drain plug, refill to the dipstick mark. First change is due at the end of the 30 hour break-in."},
+  {id:"exercise", short:"Exercise run", name:"Exercise run, 15 to 20 min", days:90, auto:true, src:"Manual",
+   detail:"Start it and run 15 to 20 minutes at least every 3 months, or the warranty is void. Any logged run of 15 minutes or more counts automatically. Monthly is better for a standby unit."},
+  {id:"battery", short:"Battery charge", name:"Charge battery with maintainer", days:30, src:"Suggested",
+   detail:"Plug the included charger into the Battery Charging Port: red is charging, green is full. Unplug before running. The battery must be charged to start on propane or natural gas."},
+  {id:"air", short:"Air filter", name:"Clean or replace air filter", hrs:50, src:"Your schedule",
+   detail:"Every 50 run hours. Service sooner if it runs in dusty conditions."},
+  {id:"arrestor", short:"Spark arrestor", name:"Clean spark arrestor", hrs:100, days:365, src:"Your schedule",
+   detail:"A clogged arrestor causes hard starting and power loss."},
+  {id:"plug", short:"Spark plug check", name:"Check and clean spark plug", hrs:100, days:365, src:"Your schedule",
+   detail:"TORCH F7RTJC. Clean deposits and set the gap to 0.028 to 0.031 in."},
+  {id:"plugReplace", short:"New spark plug", name:"Replace spark plug", hrs:300, days:365, src:"Suggested",
+   detail:"Keep a spare F7RTJC on the shelf."},
+  {id:"fuel", short:"Rotate gasoline", name:"Rotate stabilized gasoline", days:180, src:"Suggested",
+   detail:"Run it down or drain it and refill with fresh, stabilizer treated 87+ (E10 max). Follow the time limit on your stabilizer label."},
+  {id:"hoses", short:"Hoses and cord", name:"Inspect hoses, cord and inlet", days:90, src:"Suggested",
+   detail:"Check the LPG and NG hoses for cracks and leaks (soapy water), and the 50A cord and inlet for damage or loose fit. The manual also calls for a hose check before every use."},
+  {id:"valves", short:"Valve clearance", name:"Valve clearance (technician)", hrs:300, days:365, src:"Check p.30",
+   detail:"Intake and exhaust 0.0019 to 0.0039 in. Also have the fuel tank, strainer, carburetor and combustion chamber cleaned as needed."},
+  {id:"fuelline", short:"Fuel line", name:"Replace fuel line if needed (technician)", days:730, src:"Check p.30",
+   detail:"Every 2 years per the manual table."}
+];
+
+const FUEL_PREP = {
+  gas:["Engine off and cool. Fill with fresh 87+ octane, E10 max, treated with stabilizer. 6.87 gal tank; don't overfill.","Wipe up any spills before starting."],
+  propane:["Use a 40 lb or larger tank (smaller tanks can freeze up).","Connect the LPG hose from the included kit to the tank and the generator's LPG inlet.","Open the valve and check the fittings with soapy water. Bubbles mean a leak.","Make sure the start battery is charged. Propane needs it to start."],
+  ng:["Connect the natural gas hose to the house quick connect (1/2 in.) and the generator.","Check the hose and fittings for damage; check for leaks with soapy water.","Make sure the start battery is charged. Natural gas needs it to start.","Expect less power: 7,200 W running on natural gas."]
+};
+const FUEL_START = {
+  gas:["Fuel selector to GAS.","Power switch to RUN.","Start: press the start/stop switch twice, or the remote's start button twice, or use the recoil cord.","Auto choke handles a cold start."],
+  propane:["Fuel selector to PROPANE.","Open the tank valve fully.","Power switch to RUN.","Start: press the start/stop switch twice or the remote's start button twice."],
+  ng:["Open the natural gas shutoff valve fully.","Fuel selector to NG.","Power switch to RUN.","Start: press the start/stop switch twice or the remote's start button twice."]
+};
+const OUTAGE = [
+  {phase:"Get ready", items:[
+    {id:"co", t:"CO alarms inside the house are working."},
+    {id:"place", t:"Generator outside on level ground, 20 ft or more from the house, exhaust pointed away from doors, windows and vents."},
+    {id:"oil", t:"Oil level checked on the dipstick."},
+    {id:"fuel", t:"Fuel is ready.", dyn:"fuel"},
+    {id:"cord", t:"Nothing plugged into the generator. 50A cord in the generator's 14-50 outlet and the inlet box, CS6364 end twisted to lock."}]},
+  {phase:"Start", items:[
+    {id:"start", t:"Start it: fuel selector to your fuel (open the propane or gas valve), power switch to RUN, press start twice or use the recoil cord.", dyn:"timer"},
+    {id:"warm", t:"Let it run 5 minutes with no load."}]},
+  {phase:"Switch the house over", items:[
+    {id:"main", t:"Main breaker OFF."},
+    {id:"interlock", t:"Slide the interlock, then turn the generator breaker ON."},
+    {id:"circuits", t:"Turn circuits on one at a time: biggest loads first, then fridge, freezer, furnace blower, sump or well pump, then lights and electronics. Stay under 9,000 W on gas, 8,100 W propane, 7,200 W natural gas."}]},
+  {phase:"While it runs", watch:true, items:[]},
+  {phase:"Power is back", items:[
+    {id:"confirm", t:"Utility power is back (neighbors' lights or your utility's outage map). Your house won't show it while the main is off."},
+    {id:"switchback", t:"Generator breaker OFF, slide the interlock back, main breaker ON."},
+    {id:"stop", t:"With the load off, stop it: start/stop switch once, fuel selector to STORAGE, power switch to STOP, close the propane or gas valve.", dyn:"stoptimer"},
+    {id:"after", t:"Let it cool, unplug and coil the cord, refill fuel, plug in the battery maintainer."}]}
+];
+const CO_WARN=`<b>Carbon monoxide kills in minutes.</b> Run outdoors only, at least 20 ft from the house, exhaust pointed away from doors, windows and vents. Never in the garage, even with the door open. Keep battery CO alarms working inside.`;
+const guideRun=()=>`<section class="g"><h3>Before you start</h3>
+      <ol>
+        <li>Roll it to a level spot outside, 20 ft or more from the house, exhaust facing away.</li>
+        <li>Check the oil on the dipstick (SAE 10W-30). Low oil shuts the engine off and blocks restarting.</li>
+        <li>Check the air filter and brush debris off the engine.</li>
+        <li>Check fuel for the way you are running it (pick below).</li>
+        <li>Unplug everything from the generator outlets. It must start with no load.</li>
+        <li>For house power: with the generator off, plug the 50A cord into the generator's 14-50 outlet and the inlet box, and twist the CS6364 end to lock.</li>
+      </ol>
+      <h4>Fuel check</h4>${fuelPick()}<ol>${li(FUEL_PREP[guideFuel])}</ol></section>
+<section class="g"><h3>Start it</h3>
+      <p class="muted">On ${fuelName(guideFuel).toLowerCase()}. Change the fuel above.</p><ol>${li(FUEL_START[guideFuel].concat(["Start the timer in this app."]))}</ol>
+      <p class="muted">Battery dead? The start switch flashes red. Start on gas with the recoil cord (pull gently to resistance, let it rewind, then pull quickly), then switch fuel while running. Use the choke override above the carburetor if needed.</p></section>
+<section class="g"><h3>Connect power</h3>
+      <ol>
+        <li>Let it run with no load for 5 minutes. One yellow flash after starting is the normal CO sensor self check.</li>
+        <li>House: turn the main breaker OFF, slide the interlock, then turn the generator breaker ON.</li>
+        <li>Turn circuits on one at a time: biggest loads first, then motors (fridge, well, sump), then lights, electronics last on surge protectors.</li>
+        <li>Stay under the running limit: <b>9,000 W gas · 8,100 W propane · 7,200 W natural gas</b>. Starting surge limit is 11,500 W.</li>
+        <li>Economy mode (ESC) on for light loads, off for heavy loads.</li>
+      </ol></section>
+<section class="g"><h3>While it runs</h3>
+      <ol>
+        <li><b>Output light blinking red:</b> near overload. Shed a load. <b>Solid red:</b> output stopped. Turn off and unplug loads, reset breakers, press the output button, reconnect less.</li>
+        <li><b>CO light flashing red:</b> CO has built up and it shut off. Leave the area, move the generator somewhere more open, then restart with the recoil cord (remote start stays disabled until a manual start).</li>
+        <li><b>CO light flashing yellow:</b> sensor fault. Stop using it until it is serviced.</li>
+        <li>Refuel gasoline only with the engine off and cool. Never refuel while running.</li>
+        <li>In rain or snow, use a running cover. Keep the outlets and cord connections dry.</li>
+        <li>Propane: check the tank level. Tanks under 40 lb can freeze up under load.</li>
+      </ol></section>
+<section class="g"><h3>Shut down</h3>
+      <ol>
+        <li>House: turn circuits off, generator breaker OFF, slide the interlock back, main breaker ON once utility power is back.</li>
+        <li>Turn off and unplug everything at the generator. Never shut down under load.</li>
+        <li>Press the start/stop switch once (slowly), or OFF on the remote.</li>
+        <li>Turn the fuel selector to STORAGE.</li>
+        <li>Push the power switch to STOP.</li>
+        <li>Close the propane tank valve or natural gas shutoff.</li>
+        <li>Stop the timer in this app.</li>
+      </ol>
+      <p class="muted">After a remote or switch stop, the controller sleeps after 12 hours. Push STOP, then RUN, to wake it.</p></section>
+<section class="g"><h3>After and storage</h3>
+      <ol>
+        <li>Let it cool fully before covering or moving it indoors. Unplug and coil the cord.</li>
+        <li>Wipe it down with a dry cloth (no water). Cap the LPG inlet.</li>
+        <li>Keep the gas tank full of fresh, stabilizer treated fuel. Drain untreated gas older than a month.</li>
+        <li>Plug in the battery maintainer (red = charging, green = full). Unplug it before the next run.</li>
+        <li>Start it every 3 months and run 15 to 20 minutes. The manual says skipping this voids the warranty.</li>
+        <li>Long storage: close the fuel valve, drain the carburetor at the drain bolt, change the oil, add about 1 tablespoon of oil in the spark plug hole and pull the cord slowly to spread it.</li>
+      </ol></section>`;
+const guideFix=()=>`<section class="g"><h3>Won't start or quits</h3>
+      <ol>
+        <li>Low oil light, empty tank, or stale gas.</li>
+        <li>Battery low (start switch flashes red): charge it or recoil start and run about 5 hours.</li>
+        <li>Propane or natural gas: valve not fully open, tank empty, or battery not charged (required for these fuels).</li>
+        <li>Clogged spark arrestor or fouled spark plug.</li>
+        <li>No power at an outlet: check its breaker and reset the GFCI.</li>
+        <li>Remote won't start it: after a CO shutdown it must be started by hand once; otherwise check the CR2032 batteries.</li>
+      </ol></section>`;
+const SPECS=`<table><tbody>
+        <tr><td>Engine oil</td><td>SAE 10W-30, 1.3 qt (1.2 L). Ships dry.</td></tr>
+        <tr><td>Spark plug</td><td>TORCH F7RTJC or equivalent, gap 0.028 to 0.031 in</td></tr>
+        <tr><td>Gasoline</td><td>87+ octane, E10 max, stabilizer treated; 6.87 gal tank</td></tr>
+        <tr><td>Propane</td><td>40 lb tank minimum</td></tr>
+        <tr><td>Natural gas</td><td>5 to 9 in. WC supply, 1/2 in. line minimum, 125,000 BTU/hr</td></tr>
+        <tr><td>Running watts</td><td>9,000 gas · 8,100 propane · 7,200 NG</td></tr>
+        <tr><td>Starting watts</td><td>11,500 on all fuels</td></tr>
+        <tr><td>Start battery</td><td>12V 14Ah sealed lead acid; 5A fuse</td></tr>
+        <tr><td>Remote batteries</td><td>CR2032 (3V)</td></tr>
+        <tr><td>House cord</td><td>50A 14-50P to CS6364, 6 gauge, 4 wire</td></tr>
+        <tr><td>Valve clearance</td><td>0.0019 to 0.0039 in (technician)</td></tr>
+        <tr><td>Ground rod</td><td>8 ft rod, #6 AWG wire, if local code requires</td></tr>
+      </tbody></table>`;
+
+/* ============ HELPERS ============ */
+const $=s=>document.querySelector(s),clone=o=>JSON.parse(JSON.stringify(o));
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const li=a=>a.map(s=>`<li>${esc(s)}</li>`).join("");
+const pad=n=>String(n).padStart(2,"0");
+const fDate=ms=>{const d=new Date(ms),o={month:"long",day:"numeric"};if(d.getFullYear()!==new Date().getFullYear())o.year="numeric";return d.toLocaleDateString("en-US",o)};
+const fTime=ms=>new Date(ms).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+const sameDay=(a,b)=>new Date(a).toDateString()===new Date(b).toDateString();
+const fWhen=ms=>sameDay(ms,Date.now())?fTime(ms):fTime(ms)+", "+fDate(ms);
+const h1d=h=>(Math.floor(h*10+1e-6)/10).toFixed(1); // hours, cut to a tenth like a real meter
+const left=h=>(Math.ceil(h*10-1e-6)/10).toFixed(1); // hours still to go, so meter plus remainder adds up
+const fDur=m=>{m=Math.max(0,Math.round(m));const h=Math.floor(m/60);return h?`${h} hr ${m%60} min`:`${m} min`};
+const fClock=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/3600)+":"+pad(Math.floor(s%3600/60))+":"+pad(s%60)};
+const pl=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+const dIn=ms=>{const d=new Date(ms);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())},tIn=ms=>{const d=new Date(ms);return pad(d.getHours())+":"+pad(d.getMinutes())};
+const parseD=(s,t)=>{if(!s)return null;const [y,m,d]=s.split("-").map(Number),[h,n]=t?t.split(":").map(Number):[12,0];return new Date(y,m-1,d,h,n).getTime()};
+const midnight=ms=>{const d=new Date(ms);d.setHours(0,0,0,0);return d.getTime()};
+const daysTo=ms=>Math.round((midnight(ms)-midnight(Date.now()))/DAY); // whole calendar days
+const noon=()=>{const d=new Date();d.setHours(12,0,0,0);return d.getTime()};
+const newId=()=>"r"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const fuelName=k=>(FUELS.find(f=>f[0]===k)||[k,k])[1],purposeName=k=>(PURPOSES.find(p=>p[0]===k)||[k,k])[1];
+
+/* ============ STORE: Firebase (same project as Lamp, Steady and Topset) ============
+   users/{uid}/blackout_runs/{id}     one document per run
+   users/{uid}/blackout_meta/state    running timer, outage checklist, service, fuel, settings */
+const FB_CONFIG={apiKey:'AIzaSyBHf0MiZ-GV59edHQ2c0YQtfN9zKyWJOcM',authDomain:'lamp-c9897.firebaseapp.com',projectId:'lamp-c9897',storageBucket:'lamp-c9897.firebasestorage.app',messagingSenderId:'222144377277',appId:'1:222144377277:web:be1eb73760a56a6418e2d4'};
+const FIELDS=["settings","activeRun","lastFuel","lastPurpose","tasks","fuel","outage"];
+const blankState=()=>({settings:{serial:"",purchaseDate:null,serviceDate:null,hourAdj:0},activeRun:null,lastFuel:"gas",lastPurpose:"exercise",tasks:{},fuel:[],outage:null});
+const fill=d=>{const b=blankState();FIELDS.forEach(k=>{if(d&&d[k]!=null)b[k]=k==="settings"?Object.assign(b.settings,d[k]):d[k]});return b};
+let S=blankState(),runs=[],auth=null,fs=null,user=null,phase="wait",live=false,syncErr=false,unsubs=[];
+let view="home",openTask=null,guideFuel="gas",guideTab="run",justLit=false,armed=null,imp=null,signErr="",slow=false;
+const lost=()=>toast("That didn't save. Check your connection.");
+const Store={runs:null,meta:null,
+ // Only the parts that changed are written, so a phone that was offline can't undo something done on another device.
+ // Firestore keeps offline writes itself, so nothing here waits on the network.
+ pick(keys){const o={};keys.forEach(k=>o[k]=S[k]===undefined?null:S[k]);return clone(o)},
+ save(...keys){if(this.meta)this.meta.set(this.pick(keys),{mergeFields:keys}).catch(lost);render()},
+ saveRun(r,...keys){runs=runs.filter(x=>x.id!==r.id).concat([r]);
+  if(this.runs){const b=fs.batch(),d=clone(r);delete d.id;b.set(this.runs.doc(r.id),d);if(keys.length)b.set(this.meta,this.pick(keys),{mergeFields:keys});b.commit().catch(lost)}render()},
+ dropRun(id){runs=runs.filter(x=>x.id!==id);if(this.runs)this.runs.doc(id).delete().catch(lost);render()},
+ listen(uid){
+  const root=fs.collection("users").doc(uid);this.runs=root.collection("blackout_runs");this.meta=root.collection("blackout_meta").doc("state");
+  let st=null,rn=null,late=false;
+  // Open on server data, or on the phone's saved copy when the network is slow or gone
+  const go=()=>{if(live||!st||!rn)return render();
+   if((st.sure&&rn.sure)||(st.has&&(rn.has||late||!navigator.onLine)))live=true;render()};
+  const t=setTimeout(()=>{late=slow=true;go()},5000);unsubs.push(()=>clearTimeout(t));
+  const bad=()=>{syncErr=true;render()};
+  unsubs.push(this.meta.onSnapshot(d=>{S=fill(d.exists?clone(d.data()):null);st={sure:!d.metadata.fromCache,has:d.exists};syncErr=false;go()},bad));
+  unsubs.push(this.runs.onSnapshot(q=>{runs=q.docs.map(d=>Object.assign({id:d.id},clone(d.data())));rn={sure:!q.metadata.fromCache,has:q.size>0};syncErr=false;go()},bad));
+ }};
+async function signIn(){
+ signErr="";const p=new firebase.auth.GoogleAuthProvider();
+ const fail=e=>{signErr=/unauthorized-domain/.test(e&&e.code||"")?"Sign in isn't turned on for this address yet.":"Sign in didn't work. Please try again.";render()};
+ try{await auth.signInWithPopup(p)}
+ catch(e){const c=e&&e.code||"";
+  if(/popup-blocked|operation-not-supported|web-storage-unsupported/.test(c)){try{await auth.signInWithRedirect(p)}catch(e2){fail(e2)}}
+  else if(!/popup-closed|cancelled-popup/.test(c))fail(e)}
+}
+async function boot(){
+ render();
+ if(!window.firebase){phase="broken";render();return}
+ firebase.initializeApp(FB_CONFIG);auth=firebase.auth();fs=firebase.firestore();
+ try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}
+ auth.getRedirectResult().catch(()=>{signErr="Sign in didn't work. Please try again.";render()});
+ auth.onAuthStateChanged(u=>{
+  unsubs.forEach(f=>f());unsubs=[];S=blankState();runs=[];live=syncErr=slow=false;Store.runs=Store.meta=null;imp=null;
+  user=u?{uid:u.uid,email:u.email||""}:null;phase=u?"in":"out";if(view!=="guide")view="home";if(u)Store.listen(u.uid);render();
+ });
+}
+
+/* ============ BACKUP FILE ============ */
+const tally=(rs,st)=>({runs:rs.length,hours:rs.reduce((a,r)=>a+runMins(r),0)/60,cans:(st.fuel||[]).length,done:Object.values(st.tasks||{}).reduce((a,t)=>a+(t.history||[]).length,0)});
+const canon=o=>o&&typeof o==="object"?Array.isArray(o)?"["+o.map(canon)+"]":"{"+Object.keys(o).sort().map(k=>JSON.stringify(k)+":"+canon(o[k]))+"}":JSON.stringify(o);
+const untouched=()=>!S.fuel.length&&!Object.keys(S.tasks).length&&!S.settings.serviceDate;
+async function importFile(file){
+ imp={busy:1};render();
+ try{
+  const f=JSON.parse(await file.text());
+  if(!f||f.app!=="blackout"||!f.state||!Array.isArray(f.runs)||!f.runs.every(r=>r&&/^[\w-]{4,40}$/.test(r.id)&&r.start>0&&r.end>=r.start))throw{msg:"That isn't a Blackout backup file."};
+  const have=new Set(runs.map(r=>r.id)),b=fs.batch(),st=fill(f.state),fresh=untouched();
+  f.runs.filter(r=>!have.has(r.id)).forEach(r=>{const d=clone(r);delete d.id;b.set(Store.runs.doc(r.id),d)});
+  if(fresh)b.set(Store.meta,clone(st),{mergeFields:FIELDS});
+  await b.commit();
+  // read it back from the server and compare with the file
+  const q=await Store.runs.get({source:"server"}),m=await Store.meta.get({source:"server"}),got={};
+  q.docs.forEach(d=>got[d.id]=Object.assign({id:d.id},clone(d.data())));
+  const back=f.runs.map(r=>got[r.id]).filter(Boolean),bs=fill(m.exists?clone(m.data()):null);
+  const exact=!fresh||(f.runs.every(r=>canon(got[r.id])===canon(r))&&canon(bs)===canon(st));
+  const a=tally(f.runs,st),c=tally(back,bs);
+  imp={ok:exact&&c.runs===a.runs,a,b:c,fresh};
+ }catch(e){imp={err:e&&e.msg||(e&&e.code==="permission-denied"?"The database isn't set up for Blackout yet.":"That didn't work. Check your connection and try again.")}}
+ render();
+}
+async function exportFile(){
+ const name="blackout-backup-"+dIn(Date.now())+".json",blob=new Blob([JSON.stringify({app:"blackout",version:1,exportedAt:Date.now(),state:S,runs})],{type:"application/json"});
+ try{const file=new File([blob],name,{type:"application/json"});if(/iPhone|iPad/.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e&&e.name==="AbortError")return}
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+
+/* ============ FIGURES ============ */
+const runMins=r=>Math.max(0,(r.end-r.start)/6e4);
+const loggedHours=()=>runs.reduce((a,r)=>a+runMins(r),0)/60;
+const totalHours=lv=>Math.max(0,loggedHours()+(+S.settings.hourAdj||0)+(lv&&S.activeRun?(Date.now()-S.activeRun.start)/HOUR:0));
+const sortedRuns=()=>runs.slice().sort((a,b)=>b.start-a.start);
+const serviceStart=()=>S.settings.serviceDate||(runs.length?Math.min(...runs.map(r=>r.start)):noon());
+function taskStatus(t){
+ const rec=S.tasks[t.id]||{},iv={hrs:rec.hrs!=null?rec.hrs:t.hrs,days:rec.days!=null?rec.days:t.days};
+ let last=rec.lastDate||null,lastH=rec.lastHours!=null?rec.lastHours:null;
+ if(t.auto){const ex=runs.filter(r=>runMins(r)>=15).sort((a,b)=>b.end-a.end)[0];if(ex&&(!last||ex.end>last)){last=ex.end;lastH=null}}
+ const first=t.firstHrs&&!rec.lastDate,dueDate=iv.days?(last||serviceStart())+iv.days*DAY:null,dueHrs=iv.hrs?(first?t.firstHrs:(lastH||0)+iv.hrs):null;
+ const dl=dueDate!=null?daysTo(dueDate):null,hl=dueHrs!=null?dueHrs-totalHours(true):null;
+ const status=(dl!=null&&dl<=0)||(hl!=null&&hl<=0)?"due":(dl!=null&&dl<=14)||(hl!=null&&hl<=Math.max(3,iv.hrs*.1))?"soon":"ok";
+ const fr=[];if(dl!=null)fr.push(dl/iv.days);if(hl!=null)fr.push(hl/(first?t.firstHrs:iv.hrs));
+ return{rec,iv,last,lastH,dueDate,dueHrs,dl,hl,status,score:fr.length?Math.min(...fr):1};
+}
+const sortedTasks=()=>TASKS.map(t=>({t,s:taskStatus(t)})).sort((a,b)=>a.s.score-b.s.score);
+const dayText=s=>s.dl<0?`due ${pl(-s.dl,"day")} ago`:s.dl===0?"due today":`${fDate(s.dueDate)}`;
+function dueText(s){const p=[];
+ if(s.dueDate!=null)p.push(dayText(s));
+ if(s.dueHrs!=null)p.push(s.hl<=0?`${h1d(-s.hl)} hours past ${h1d(s.dueHrs)}`:`in ${left(s.hl)} running hours`);
+ const x=p.join(" or ");return x[0].toUpperCase()+x.slice(1)}
+const shortDue=s=>s.status==="due"?"Due now":s.hl!=null&&(s.dl==null||s.hl/s.iv.hrs<s.dl/s.iv.days)?`${left(s.hl)} hours left`:s.dl<=60?`In ${pl(s.dl,"day")}`:fDate(s.dueDate);
+const every=iv=>{const p=[];if(iv.hrs)p.push(iv.hrs+" hours");if(iv.days)p.push(iv.days%365===0?(iv.days===365?"year":iv.days/365+" years"):iv.days+" days");return p.length?"Every "+p.join(" or "):"No interval set"};
+/* fuel */
+const GAS_HR_PER_GAL=14/6.87,LP_LB_PER_HR=40/14.5,LEVELS=[[100,"Full"],[75,"3/4"],[50,"1/2"],[25,"1/4"],[0,"Empty"]];
+function fuelStatus(f){const lvl=+f.level||0;
+ if(f.kind==="gas"){if(lvl<=0)return{status:"soon",label:"Empty",text:"Refill with stabilized gas."};
+  const until=f.filled+(f.stabilized?(+f.stabMonths||12)*30:30)*DAY,left=daysTo(until),status=left<=0?"due":left<=(f.stabilized?30:7)?"soon":"ok";
+  return{status,label:status==="due"?"Stale":status==="soon"?"Use soon":"Fresh",text:(f.stabilized?"Stabilized, good until ":"Untreated, use by ")+fDate(until)+"."}}
+ if(lvl<=0)return{status:"due",label:"Empty",text:"Get it refilled or exchanged."};
+ if(lvl<=25)return{status:"soon",label:"Low",text:"Refill before the next outage."};
+ return{status:"ok",label:"Good",text:"Propane keeps indefinitely."}}
+function fuelTotals(){let gal=0,lb=0;S.fuel.forEach(f=>{const a=(+f.size||0)*(+f.level||0)/100;if(f.kind==="gas")gal+=a;else lb+=a});return{gal,lb,gh:gal*GAS_HR_PER_GAL,lh:lb/LP_LB_PER_HR}}
+const n1=x=>String(Math.round(x*10)/10);
+function fuelLine(){const t=fuelTotals();if(!S.fuel.length)return"No fuel logged yet. Add your cans and tanks on the Fuel tab.";
+ const p=[];if(t.gal)p.push(`${n1(t.gal)} gallons of gas, about ${pl(Math.round(t.gh),"hour")}`);if(t.lb)p.push(`${Math.round(t.lb)} lb of propane, about ${pl(Math.round(t.lh),"hour")}`);
+ return p.length?p.join("; ")+" at light load.":"Everything you logged is empty."}
+const nextCheck=()=>{const a=S.activeRun;return(a.lastCheck||a.start)+CHECK_EVERY};
+const checkText=()=>{const m=Math.ceil((nextCheck()-Date.now())/6e4);return m<=0?"Now":m<60?`In ${pl(m,"minute")}`:`In ${fDur(m)}`};
+const loadCap=()=>{const w=LIMIT[S.activeRun.fuel]||9000;return(totalHours(true)<30?w*.75:w).toLocaleString("en-US")+" watts"};
+
+/* ============ SCREENS ============ */
+const gear=`<button class="set" id="gear" data-go="settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>`;
+const head=(t,s,r)=>`<header class="head"><div><h1>${t}</h1>${s?`<p>${s}</p>`:""}</div>${r||""}</header>`;
+const HOUSE=`<svg class="house" viewBox="0 20 390 206" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="#101732"><path d="M-130 226V140L-66 94L-2 140V226Z"/><path d="M392 226V140L456 94L520 140V226Z"/><path d="M-30 226V140L34 94L98 140V226Z"/><path d="M292 226V140L356 94L420 140V226Z"/></g><path d="M90 226V108L195 32L300 108V226Z" fill="#070B1C"/><g fill="#26305A"><rect x="18" y="156" width="30" height="30" rx="2"/><rect x="342" y="156" width="30" height="30" rx="2"/></g><path class="glow" d="M118 178L84 250H210L176 178ZM214 178L180 250H306L272 178Z" fill="#FFD25C"/><rect class="w" x="124" y="126" width="46" height="46" rx="3"/><rect class="w w2" x="220" y="126" width="46" height="46" rx="3"/><g stroke="#070B1C" stroke-width="5"><path d="M147 126V172M124 149H170M243 126V172M220 149H266"/></g><rect class="dr" x="180" y="150" width="30" height="76" rx="2"/></svg>`;
+// Five wheels, the last one tenths. While running, each wheel rests on its number and rolls over near the end, like a real counter.
+let wheelPos=[0,0,0,0,0];
+function wheels(){const v=totalHours(true)*10+1e-6,out=[];let carry=S.activeRun?Math.max(0,(v%1-.7)/.3):0;
+ for(let i=0;i<5;i++){const d=Math.floor(v/10**i)%10;out.unshift(d+carry);carry=d===9?carry:0}return out}
+const turn=p=>`translateY(${-(p*84).toFixed(1)}px)`;
+function meter(){const n=runs.length;return `<button class="meter" id="meter" data-go="runs" aria-label="${h1d(totalHours(true))} hours run. See all ${pl(n,"run")}"><span class="cells" aria-hidden="true">${wheelPos.map(p=>`<span class="cell"><span class="strip" style="transform:${turn(p)}">${[0,1,2,3,4,5,6,7,8,9,0].map(d=>`<i>${d}</i>`).join("")}</span></span>`).join("")}</span><span class="cap"><span>Hours run</span><u>${pl(n,"run")}</u></span></button>`}
+function rollTo(ease){const p=wheels(),s=document.querySelectorAll(".strip");if(!s.length)return;s.forEach((e,i)=>{e.classList.toggle("ease",!!ease);e.style.transform=turn(p[i])});wheelPos=p}
+const row=(a,b,o={})=>`<${o.go||o.act?`button id="r-${o.id}" ${o.go?`data-go="${o.go}"`:`data-act="${o.act}"`}`:"div"} class="row"><span>${a}</span><b class="${o.c||""}" ${o.live?`data-live="${o.live}"`:""}>${b}</b></${o.go||o.act?"button":"div"}>`;
+function vHome(){
+ const a=S.activeRun,o=S.outage,last=sortedRuns()[0],tasks=sortedTasks(),bad=S.fuel.map(f=>({f,s:fuelStatus(f)})).filter(x=>x.s.status!=="ok");
+ const oil=tasks.find(x=>x.t.id==="oil"),blocked=oil.s.status==="due"||(S.fuel.length&&!S.fuel.some(f=>(+f.level||0)>0));
+ let t,s,acts,rows="";
+ if(a){t=`Running for <span data-live="clock">${fClock((Date.now()-a.start)/1000)}</span>`;s=`Started at ${fWhen(a.start)}, on ${fuelName(a.fuel).toLowerCase()}`;
+  acts=`<button class="btn big stop wide" id="stop" data-act="stop">Stop and save this run</button>${o?`<button class="btn wide" id="chk" data-go="outage">Open the outage checklist</button>`:""}`;
+  rows=row("Check fuel and cord",checkText(),{live:"check",act:"check",id:"check",c:nextCheck()<=Date.now()?"due":""})+row("Keep load under",loadCap())+row("Oil change",shortDue(oil.s),{go:"service",id:"oil",c:oil.s.status==="due"?"due":""})+`<div class="row"><button class="link" id="fixrun" data-act="fixrun">Change start time, fuel or reason</button></div>`;
+ }else{
+  t=o?"Power is out":blocked?"Not ready yet":"Ready to run";
+  s=o?`Since ${fWhen(o.start)}. The generator isn't running.`:last?`Last run ${fDate(last.start)}, ${({outage:"for an outage",exercise:"for exercise",test:"as a test"})[last.purpose]||"for "+fDur(runMins(last))}`:"No runs yet";
+  acts=`<button class="btn big go" id="start" data-act="start">Start running</button><button class="btn big" id="out" data-act="outage">${o?"Open checklist":"Power is out"}</button>`;
+  const need=tasks.filter(x=>x.s.status!=="ok");
+  rows=need.map(x=>row(esc(x.t.short),shortDue(x.s),{go:"service",id:x.t.id,c:x.s.status==="due"?"due":"lit"})).join("")+bad.map(x=>row(esc(x.f.label||"Fuel"),x.s.label,{go:"fuel",id:"f"+x.f.id,c:x.s.status==="due"?"due":"lit"})).join("");
+  if(!need.includes(oil))rows+=row("Oil change",shortDue(oil.s),{go:"service",id:"oil"});
+  const ft=fuelTotals();rows+=row(ft.lb&&!ft.gal?"Propane on hand":"Gas on hand",ft.gal?pl(n1(ft.gal),"gallon"):ft.lb?Math.round(ft.lb)+" lb":S.fuel.length?"None":"Not logged",{go:"fuel",id:"gas"});
+  const ex=tasks.find(x=>x.t.id==="exercise");if(!need.includes(ex))rows+=row("Next exercise run",shortDue(ex.s),{go:"service",id:"ex"});
+ }
+ const first=!runs.length&&!a&&untouched();
+ return `<div class="${a?"on":""} ${justLit?"just":""}"><div class="sky">${head(t,s,gear)}${HOUSE}</div>${syncErr?`<div class="note">Can't sync right now. What you log is saved on this device and will catch up.</div>`:""}${first||(imp&&imp.a)?`<div class="note"><h3>${first?"Bring your log over":"Your log"}</h3>${importBox()}</div>`:""}${meter()}<div class="acts">${acts}</div><div class="rows">${rows}</div></div>`;
+}
+function importBox(){
+ if(imp&&imp.busy)return`<p>Bringing in your log. This takes a few seconds.</p>`;
+ if(imp&&imp.a){const{a,b}=imp;return`<p><b class="${imp.ok?"lit":"due"}">${imp.ok?"Everything came over":"Some of it didn't come over"}</b><br>${b.runs} of ${pl(a.runs,"run")}, ${b.hours.toFixed(2)} of ${a.hours.toFixed(2)} hours${imp.fresh?`, ${b.cans} of ${pl(a.cans,"fuel container")}, ${b.done} of ${pl(a.done,"service record")}`:". Your current fuel and service records were kept"}.</p>`}
+ return`${imp&&imp.err?`<p class="due" role="alert">${esc(imp.err)}</p>`:""}<label class="btn" style="display:flex;align-items:center;justify-content:center;cursor:pointer">Choose a backup file<input type="file" id="impf" accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0"></label>`;
+}
+function vRuns(){const a=S.activeRun;
+ return `<div class="page">${head("Runs",`${h1d(totalHours(true))} hours over ${pl(runs.length,"run")}`)}<div class="acts" style="padding-top:0"><button class="btn go" id="addrun" data-run="">Add a run</button><button class="btn" id="back" data-go="home">Back</button></div><div class="sec">${a?`<div class="item"><div class="nm lit">Running now</div><p class="muted">Since ${fWhen(a.start)}, on ${fuelName(a.fuel).toLowerCase()}</p></div>`:""}${sortedRuns().map(r=>`<div class="item top"><div><div class="nm">${fDate(r.start)}, ${fDur(runMins(r))}</div><p class="muted">${fTime(r.start)} to ${fTime(r.end)}. ${esc(fuelName(r.fuel))}, ${esc(purposeName(r.purpose).toLowerCase())}.${r.note?" "+esc(r.note):""}</p></div><button class="btn" id="e-${esc(r.id)}" data-run="${esc(r.id)}" aria-label="Edit run from ${fDate(r.start)}">Edit</button></div>`).join("")||(a?"":`<p class="muted">No runs yet. Start the timer on Home, or add a past run here.</p>`)}</div></div>`}
+function vOutage(){const o=S.outage;
+ if(!o)return `<div class="page">${head("Outage","Step by step, from rolling the generator out to switching back.")}<div class="acts" style="padding-top:0"><button class="btn big go wide" id="ostart" data-act="outage">Power is out, start the checklist</button></div><div class="sec"><h2>Fuel on hand</h2><p>${esc(fuelLine())}</p></div><div class="sec"><h2>What it covers</h2>${OUTAGE.map(p=>`<div class="row"><span>${p.phase}</span><b class="muted" style="font-weight:600;font-size:17px">${p.watch?"Checks":pl(p.items.length,"step")}</b></div>`).join("")}</div><div class="warn" style="margin-top:20px">Never run the generator in the garage or near open windows, even for a few minutes.</div></div>`;
+ const ck=o.checked||{},a=S.activeRun;
+ return `<div class="page">${head("Power is out",`For <span class="num" data-live="outage">${fClock((Date.now()-o.start)/1000)}</span>. Generator ${a?"running":"not running"}.`)}<div class="warn">${CO_WARN}</div>${OUTAGE.map(p=>{
+  if(p.watch){const lc=a&&a.lastCheck||o.lastCheck;return `<div class="sec"><h2>${p.phase}</h2><div class="g" style="padding:0"><ol><li>Every couple of hours: fuel level, output light not blinking red, nothing near the exhaust, cord dry.</li><li>A full gas tank lasts about 14 hours at light load and much less under heavy load. Refuel only with the engine off and cool, and check the oil each time.</li><li>On hand: ${esc(fuelLine())}</li><li>CO light flashing red: it shut itself off. Move it farther out before restarting with the recoil cord.</li></ol></div><div class="two" style="align-items:center"><button class="btn" id="ochk" data-act="check">Log a check</button><span class="muted">${lc?"Last check "+fWhen(lc):"No checks logged yet"}</span></div></div>`}
+  return `<div class="sec"><div class="top" style="padding-bottom:10px"><h2>${p.phase}</h2><span class="muted num">${p.items.filter(i=>ck[i.id]).length} of ${p.items.length}</span></div>${p.items.map(i=>`<div class="step ${ck[i.id]?"done":""}"><input type="checkbox" id="oc-${i.id}" data-ck="${i.id}" ${ck[i.id]?"checked":""}><div><label for="oc-${i.id}">${esc(i.t)}</label>${i.dyn==="fuel"?`<p class="muted" style="font-size:16px">${esc(fuelLine())}</p>`:i.dyn==="timer"?(a?`<p class="lit">Timer running</p>`:`<button class="btn go" id="ot1" data-act="ostartrun">Start the timer</button>`):i.dyn==="stoptimer"&&a?`<button class="btn stop" id="ot2" data-act="stop">Stop and save this run</button>`:""}</div></div>`).join("")}</div>`}).join("")}<div class="sec"><button class="btn bad wide" id="oend" data-act="oend">${armed==="oend"?(a?"The timer is still running. Tap again to end":"Tap again to end the outage"):"End the outage"}</button><p class="muted" style="margin-top:8px">This clears the checklist. Your runs stay.</p></div></div>`;
+}
+function vService(){const g={due:[],soon:[],ok:[]};sortedTasks().forEach(x=>g[x.s.status].push(x));
+ const it=({t,s})=>{const op=openTask===t.id,h=s.rec.history||[];return `<div class="item"><div class="top"><div><div class="nm">${esc(t.name)}</div><p class="${s.status==="due"?"due":"muted"}">${esc(dueText(s))}</p></div><button class="btn ${s.status==="due"?"go":""}" id="d-${t.id}" data-done="${t.id}" aria-label="Mark done: ${esc(t.name)}">Done</button></div><button class="link" id="m-${t.id}" data-more="${t.id}" aria-expanded="${op}" aria-label="${op?"Hide":"Show"} details: ${esc(t.name)}">${op?"Hide details":"Details"}</button>${op?`<div class="more"><p>${esc(t.detail)}</p><p class="muted">${every(s.iv)}. ${SRC[t.src]}</p><p class="muted">Last done: ${s.last?fDate(s.last)+(s.lastH!=null?` at ${h1d(s.lastH)} hours`:""):"not recorded"}</p>${h.length?`<ul>${h.map(x=>`<li>${fDate(x.date)}${x.hours!=null?`, ${h1d(x.hours)} hours`:""}${x.note?`. ${esc(x.note)}`:""}</li>`).join("")}</ul>`:""}<div><button class="btn" id="iv-${t.id}" data-iv="${t.id}">Change how often</button></div></div>`:""}</div>`};
+ const sec=(n,a)=>a.length?`<div class="sec"><h2>${n}</h2>${a.map(it).join("")}</div>`:"";
+ return `<div class="page">${head("Service",`${h1d(totalHours(true))} hours on the meter`)}${breakin()}${sec("Due now",g.due)}${sec("Coming up",g.soon)}${sec("Later",g.ok)}</div>`}
+function breakin(){const H=totalHours(true);if(H>=30&&S.tasks.oil&&S.tasks.oil.lastDate)return"";
+ return `<div class="sec" style="padding-top:0"><div class="top"><h3>Break in</h3><span class="muted num">${H>=30?"Done. Change the oil now.":h1d(H)+" of 30 hours"}</span></div><div class="tank"><i style="width:${Math.min(100,H/.3)}%"></i></div><p class="muted">Keep the load under 75% (about 6,750 watts on gas) for the first 30 hours, then change the oil.</p></div>`}
+function vFuel(){const t=fuelTotals(),list=S.fuel.slice().sort((a,b)=>(a.kind===b.kind?0:a.kind==="gas"?-1:1)||String(a.label).localeCompare(String(b.label)));
+ return `<div class="page">${head(S.fuel.length?`About ${pl(Math.round(t.gh+t.lh),"hour")}`:"Fuel",S.fuel.length?"of running at light load, plus natural gas for as long as the utility supplies it":"Add your gas cans, the generator tank and propane tanks.")}<div class="acts" style="padding-top:0"><button class="btn go wide" id="addfuel" data-can="">Add a container</button></div><div class="sec">${list.map(f=>{const s=fuelStatus(f),l=+f.level||0,u=f.kind==="gas"?"gallons":"lb",id=esc(f.id);return `<div class="item"><div class="top"><div class="nm">${esc(f.label||(f.kind==="gas"?"Gas can":"Propane tank"))}</div><b class="${s.status==="due"?"due":s.status==="soon"?"lit":"muted"}">${s.label}</b></div><div class="tank"><i style="width:${l}%"></i></div><p>${n1((+f.size||0)*l/100)} of ${esc(f.size)} ${u}. Filled ${fDate(f.filled)}.</p><p class="muted">${s.text}</p><div class="two"><button class="btn" id="fl-${id}" data-fill="${id}">Filled today</button><button class="btn" id="fe-${id}" data-can="${id}">Edit</button></div></div>`}).join("")}</div><div class="sec"><h2>How this is figured</h2><p class="muted">Light load means 25%: about 2 hours per gallon of gas and 2.75 lb of propane an hour, from Harbor Freight's ratings. Heavy loads burn much faster.</p><p class="muted" style="margin-top:10px">Untreated gas is flagged after 30 days. Stabilized gas is flagged near the time limit on your stabilizer. Propane doesn't go stale, so it's flagged by level.</p></div></div>`}
+const fuelPick=()=>`<div class="chips">${FUELS.map(f=>`<button class="chip" id="gf-${f[0]}" data-gf="${f[0]}" aria-pressed="${guideFuel===f[0]}">${f[1]}</button>`).join("")}</div>`;
+function vGuide(){const tabs=[["run","How to run"],["fix","Won't start"],["specs","Specs"]];
+ return `<div class="page">${head("Guide","Predator 11,500 watt tri-fuel, #72614",phase!=="in"||!live?`<button class="btn" id="gback" data-go="home">Back</button>`:"")}<div class="chips seg">${tabs.map(t=>`<button class="chip" id="gt-${t[0]}" data-gt="${t[0]}" aria-pressed="${guideTab===t[0]}">${t[1]}</button>`).join("")}</div>${guideTab==="specs"?`<div class="sec" style="padding-top:0">${SPECS}</div>`:`<div class="warn">${CO_WARN}</div>${guideTab==="run"?guideRun():guideFix()}`}</div>`}
+function vSettings(){const s=S.settings;
+ return `<div class="page">${head("Settings",esc(user&&user.email||""),`<button class="btn" id="back" data-go="home">Back</button>`)}<div class="sec" style="padding-top:0"><h2>Your generator</h2><div class="row"><span>Serial number</span><b>${esc(s.serial||"Not set")}</b></div><div class="row"><span>Bought</span><b>${s.purchaseDate?fDate(s.purchaseDate):"Not set"}</b></div><div class="row"><span>In service since</span><b>${s.serviceDate?fDate(s.serviceDate):"Not set"}</b></div><div class="row"><span>Hour meter</span><b>${h1d(totalHours(true))}</b></div><button class="btn wide" id="unit" data-act="unit" style="margin-top:8px">Edit</button></div><div class="sec"><h2>Backup</h2><p class="muted">Your log syncs to your Google account. A backup file is an extra copy of your own.</p><button class="btn wide" id="exp" data-act="export" style="margin:12px 0">Save a backup file</button><p class="muted" style="margin-bottom:12px">Restoring adds missing runs and never erases anything.</p>${importBox()}</div><div class="sec"><button class="btn wide" id="so" data-act="signout">${armed==="so"?"Tap again to sign out":"Sign out"}</button></div></div>`}
+function vGate(){const g=`<button class="link" id="gguide" data-go="guide">Read the operating guide</button>`,ic=`<img src="icon-192.png" alt="">`;
+ if(phase==="out")return `<div class="gate">${ic}<h1>Blackout</h1><p>Hours, service, fuel and an outage checklist for your generator. Sign in so your log is safe and the same on every device.</p><button class="btn big go wide" id="signin" data-act="signin">Sign in with Google</button>${signErr?`<p class="due" role="alert">${esc(signErr)}</p>`:""}${g}</div>`;
+ if(phase==="broken")return `<div class="gate">${ic}<h1>Blackout</h1><p>The app couldn't load. Check your connection, then open it again.</p>${g}</div>`;
+ return `<div class="gate">${ic}<p class="muted">${syncErr||slow?"Can't reach your log. Check your connection, then open the app again.":"Loading your log"}</p>${syncErr||slow?g:""}</div>`}
+
+let shown=null;
+function render(){
+ const app=$("#app"),nav=$("#nav"),ready=phase==="in"&&live,fid=document.activeElement&&document.activeElement.id,y=scrollY;
+ nav.hidden=!ready;
+ app.innerHTML=!ready?(view==="guide"?vGuide():vGate()):({home:vHome,runs:vRuns,outage:vOutage,service:vService,fuel:vFuel,guide:vGuide,settings:vSettings})[view]();
+ if(ready){const due=TASKS.filter(t=>taskStatus(t).status==="due").length,fb=S.fuel.filter(f=>fuelStatus(f).status!=="ok").length;
+  $("#tabs").innerHTML=[["home","Home"],["outage","Outage"],["service","Service"],["fuel","Fuel"],["guide","Guide"]].map(([k,n])=>`<button id="t-${k}" data-go="${k}" ${view===k||(k==="home"&&/runs|settings/.test(view))?'aria-current="page"':""}>${n}${k==="service"&&due?`<span class="dot" aria-label="${due} due">${due}</span>`:k==="fuel"&&fb?`<span class="dot" aria-label="${fb} need attention">${fb}</span>`:k==="outage"&&S.outage?`<span class="dot l" aria-label="on"></span>`:""}</button>`).join("");
+  if(view==="home"){const p=wheels();if(p.some((x,i)=>x!==wheelPos[i])){const s=$(".strip");s&&s.offsetHeight;rollTo(true)}}}
+ if(fid){const e=document.getElementById(fid);if(e)e.focus({preventScroll:true})}
+ if(shown===view)scrollTo(0,y);shown=view;
+}
+function go(v){view=v;armed=null;render();scrollTo(0,0)}
+function tick(){
+ const a=S.activeRun,q=k=>document.querySelector(`[data-live=${k}]`);let e;
+ if(a&&(e=q("clock")))e.textContent=fClock((Date.now()-a.start)/1000);
+ if(a&&(e=q("check"))){e.textContent=checkText();e.className=nextCheck()<=Date.now()?"due":""}
+ if(S.outage&&(e=q("outage")))e.textContent=fClock((Date.now()-S.outage.start)/1000);
+ if(a&&live&&view==="home"&&!document.hidden)rollTo(false);
+}
+
+/* ============ ACTIONS ============ */
+let toastT=null;
+function toast(m,label,fn){const t=$("#toast");clearTimeout(toastT);t.innerHTML=`<span>${esc(m)}</span>${label?`<button>${esc(label)}</button>`:""}`;if(label)t.querySelector("button").onclick=()=>{t.hidden=true;fn()};t.hidden=false;toastT=setTimeout(()=>t.hidden=true,label?7000:3200)}
+function startRun(fuel,purpose){if(S.activeRun)return;
+ S.activeRun={id:newId(),start:Date.now(),fuel,purpose,lastCheck:null};S.lastFuel=fuel;S.lastPurpose=purpose;
+ const k=["activeRun","lastFuel","lastPurpose"];if(!S.settings.serviceDate&&!runs.length){S.settings.serviceDate=noon();k.push("settings")}
+ if(S.outage){S.outage.checked=Object.assign({},S.outage.checked,{start:true});k.push("outage")}
+ justLit=true;Store.save(...k);setTimeout(()=>justLit=false,1500);toast("Timer started")}
+function stopRun(){const a=S.activeRun;if(!a)return;S.activeRun=null;
+ const r={id:a.id||newId(),start:a.start,end:Date.now(),fuel:a.fuel,purpose:a.purpose,note:""}; // the timer's own id, so stopping on two devices saves one run
+ if(r.end-r.start<30000){Store.save("activeRun");toast("Under 30 seconds, so it wasn't saved");return}
+ Store.saveRun(r,"activeRun");toast("Saved, "+fDur(runMins(r)),"Add a note",()=>runForm(r.id))}
+const ACT={
+ start:startForm,stop:stopRun,signin:signIn,export:exportFile,unit:unitForm,fixrun:fixForm,
+ outage(){if(!S.outage){S.outage={start:Date.now(),checked:{},lastCheck:null};view="outage";Store.save("outage");scrollTo(0,0)}else go("outage")},
+ ostartrun(){startRun(S.lastFuel||"gas","outage")},
+ check(){const n=Date.now(),k=[];if(S.activeRun){S.activeRun.lastCheck=n;k.push("activeRun")}if(S.outage){S.outage.lastCheck=n;k.push("outage")}if(k.length)Store.save(...k);toast("Check logged at "+fTime(n))},
+ oend(){if(armed!=="oend"){armed="oend";render();return}armed=null;const o=S.outage;S.outage=null;view="home";Store.save("outage");scrollTo(0,0);toast("Outage ended after "+fDur((Date.now()-o.start)/6e4),"Undo",()=>{S.outage=o;view="outage";Store.save("outage")})},
+ signout(){if(armed!=="so"){armed="so";render();return}armed=null;auth.signOut()}
+};
+document.addEventListener("click",ev=>{
+ const b=ev.target.closest("button");if(!b||b.closest("dialog")||b.closest("#toast"))return;const d=b.dataset;
+ if(d.go)go(d.go);else if(d.act)ACT[d.act]();
+ else if(d.run!==undefined)runForm(d.run);else if(d.can!==undefined)canForm(d.can);
+ else if(d.done)doneForm(d.done);else if(d.iv)ivForm(d.iv);
+ else if(d.more){openTask=openTask===d.more?null:d.more;render()}
+ else if(d.gf){guideFuel=d.gf;render()}else if(d.gt){guideTab=d.gt;render()}
+ else if(d.fill){const f=S.fuel.find(x=>x.id===d.fill);if(!f)return;const was=clone(f);f.filled=Date.now();f.level=100;Store.save("fuel");toast((f.label||"Container")+" marked full","Undo",()=>{const g=S.fuel.find(x=>x.id===was.id);if(g){Object.assign(g,was);Store.save("fuel")}})}
+});
+document.addEventListener("change",ev=>{const t=ev.target;
+ if(t.id==="impf"&&t.files[0])importFile(t.files[0]);
+ else if(t.dataset.ck&&S.outage){S.outage.checked=Object.assign({},S.outage.checked,{[t.dataset.ck]:t.checked});Store.save("outage")}});
+
+/* ============ FORMS ============ */
+const F=(id,label,type,val,x="")=>`<label class="f">${label}<input id="${id}" type="${type}" value="${esc(val)}" ${x}></label>`;
+const SEL=(id,label,items,cur)=>`<label class="f">${label}<select id="${id}">${items.map(([k,l])=>`<option value="${k}" ${String(k)===String(cur)?"selected":""}>${esc(l)}</option>`).join("")}</select></label>`;
+const PICK=(name,label,items,cur)=>`<div><p class="muted" style="margin-bottom:8px">${label}</p><div class="chips" data-pick="${name}">${items.map(([k,l])=>`<button type="button" class="chip" data-v="${k}" aria-pressed="${k===cur}">${l}</button>`).join("")}</div></div>`;
+const val=id=>$("#"+id).value,picked=n=>$(`[data-pick=${n}] [aria-pressed=true]`).dataset.v;
+// save() returns a message to keep the form open, or nothing to close it
+function sheet(title,body,ok,save,o={}){const d=$("#dlg");
+ d.innerHTML=`<form method="dialog" novalidate><h2 id="dt" tabindex="-1">${esc(title)}</h2>${body}<p class="due" role="alert" id="ferr" hidden></p><div class="end"><button type="button" class="btn" data-x>Cancel</button><button class="btn go">${ok}</button></div>${o.del?`<button type="button" class="btn bad" data-del>${o.del}</button>`:""}</form>`;
+ const f=d.firstChild;f.onsubmit=e=>{e.preventDefault();const m=save();if(m){const p=$("#ferr");p.textContent=m;p.hidden=false}else d.close()};
+ f.onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.v!==undefined)b.parentNode.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  if(b.dataset.x!==undefined)d.close();if(b.dataset.del!==undefined){d.close();o.onDel()}};
+ if(!d.open)d.showModal();$("#dt").focus();if(o.ready)o.ready()}
+$("#dlg").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
+const numIn='min="0" step="any" inputmode="decimal"';
+function startForm(){sheet("Start running",PICK("fu","Fuel",FUELS,S.lastFuel)+PICK("pu","Reason",PURPOSES,S.outage?"outage":S.lastPurpose)+`<p class="muted">Before you start: oil checked, nothing plugged in, 20 feet or more from the house.</p>`,"Start the timer",()=>{startRun(picked("fu"),picked("pu"))})}
+function fixForm(){const a=S.activeRun;if(!a)return;sheet("This run",`<div class="g2">${F("aD","Start date","date",dIn(a.start))}${F("aT","Start time","time",tIn(a.start))}</div>`+PICK("fu","Fuel",FUELS,a.fuel)+PICK("pu","Reason",PURPOSES,a.purpose),"Save",()=>{
+  if(!S.activeRun)return;const same=val("aD")===dIn(a.start)&&val("aT")===tIn(a.start),st=same?a.start:parseD(val("aD"),val("aT"));if(!st||st>Date.now())return"Pick a time that has already passed.";
+  Object.assign(S.activeRun,{start:st,fuel:picked("fu"),purpose:picked("pu")});S.lastFuel=S.activeRun.fuel;Store.save("activeRun","lastFuel")})}
+function runForm(id){const r=id?runs.find(x=>x.id===id):null,st=r?r.start:Date.now()-HOUR,m=r?Math.round(runMins(r)):60;
+ sheet(r?"Edit run":"Add a run",`<div class="g2">${F("mD","Date","date",dIn(st))}${F("mT","Start time","time",tIn(st))}</div><div class="g2">${F("mH","Hours","number",Math.floor(m/60),'min="0" inputmode="numeric"')}${F("mM","Minutes","number",m%60,'min="0" inputmode="numeric"')}</div><div class="g2">${SEL("mF","Fuel",FUELS,r?r.fuel:S.lastFuel)}${SEL("mP","Reason",PURPOSES,r?r.purpose:S.lastPurpose)}</div><label class="f">Note<textarea id="mN" placeholder="What it powered, or anything unusual">${esc(r?r.note:"")}</textarea></label>`,"Save",()=>{
+  const dur=(+val("mH")||0)*60+(+val("mM")||0);let s=parseD(val("mD"),val("mT"));if(!s||dur<=0)return"Enter a date, a start time and a length above zero.";
+  if(s>Date.now())return"That start time hasn't happened yet.";
+  if(r&&val("mD")===dIn(st)&&val("mT")===tIn(st))s=r.start; // untouched fields keep their exact seconds
+  const e=r&&dur===m?s+(r.end-r.start):s+dur*6e4;
+  Store.saveRun({id:r?r.id:newId(),start:s,end:e,fuel:val("mF"),purpose:val("mP"),note:val("mN").trim().slice(0,500)});toast(r?"Run updated":"Run added")},
+  r?{del:"Delete this run",onDel(){Store.dropRun(r.id);toast("Run deleted","Undo",()=>Store.saveRun(r))}}:{})}
+function doneForm(id){const t=TASKS.find(x=>x.id===id),H=h1d(totalHours(true));
+ sheet(t.name,`<p class="muted">${esc(t.detail)}</p><div class="g2">${F("dD","Date done","date",dIn(Date.now()))}${F("dH","Hours on the meter","number",H,numIn)}</div>${F("dN","Note","text","",'placeholder="Part used, or who did it"')}`,"Mark done",()=>{
+  const date=val("dD")===dIn(Date.now())?Date.now():parseD(val("dD")),h=parseFloat(val("dH"));if(!date||date>Date.now())return"Pick today or an earlier date.";
+  const was=S.tasks[id]?clone(S.tasks[id]):null,rec=S.tasks[id]=S.tasks[id]||{},e={date,hours:h>=0&&val("dH")!==H?h:Math.round(totalHours(true)*1000)/1000,note:val("dN").trim().slice(0,200)};
+  rec.history=[e].concat(rec.history||[]).sort((a,b)=>b.date-a.date).slice(0,40);rec.lastDate=rec.history[0].date;rec.lastHours=rec.history[0].hours;
+  Store.save("tasks");toast("Done. Next: "+dueText(taskStatus(t)),"Undo",()=>{if(was)S.tasks[id]=was;else delete S.tasks[id];Store.save("tasks")})})}
+function ivForm(id){const t=TASKS.find(x=>x.id===id),s=taskStatus(t);
+ sheet("How often",`<p class="muted">${esc(t.name)}${t.hrs!=null?". Whichever comes first.":""}</p><div class="g2">${t.hrs!=null?F("iH","Running hours","number",s.iv.hrs||"",numIn):""}${F("iD","Days","number",s.iv.days||"",numIn)}</div>`,"Save",()=>{
+  const h=t.hrs!=null?+val("iH"):0,d=Math.round(+val("iD"));if(!(h>0)&&!(d>0))return"Enter at least one number above zero.";
+  const rec=S.tasks[id]=S.tasks[id]||{};
+  if(t.hrs!=null){if(h===t.hrs)delete rec.hrs;else rec.hrs=h>0?h:0}if(d===t.days||(!(d>0)&&!t.days))delete rec.days;else rec.days=d>0?d:0;
+  Store.save("tasks");toast("Saved")})}
+const PRESETS=[["gas","Gas can",5,"5 gallon can"],["gas","Generator tank",6.87,"Generator tank"],["propane","Propane tank",40,"40 lb propane"],["propane","Propane tank",20,"20 lb propane"]];
+function canForm(id){const f=id?S.fuel.find(x=>x.id===id):null;
+ sheet(f?"Edit container":"Add a container",(f?"":`<div class="chips">${PRESETS.map((p,i)=>`<button type="button" class="chip" data-v="${i}" data-pre="${i}" aria-pressed="false">${p[3]}</button>`).join("")}</div>`)+`<div class="g2">${SEL("cK","Type",FUELS.slice(0,2),f?f.kind:"gas")}${F("cL","Name","text",f?f.label:"Gas can")}</div><div class="g2">${F("cS","Size","number",f?f.size:5,numIn)}${SEL("cV","Level",LEVELS,f?f.level:100)}</div>${F("cF","Filled on","date",dIn(f?f.filled:Date.now()))}<div id="cG" style="display:grid;gap:12px"><label class="ck"><input type="checkbox" id="cT" ${!f||f.stabilized?"checked":""}> Treated with fuel stabilizer</label>${F("cM","Stabilizer good for, in months (see its label)","number",f&&f.stabMonths||12,'min="1" max="36" inputmode="numeric"')}</div>`,"Save",()=>{
+  const size=+val("cS"),filled=f&&val("cF")===dIn(f.filled)?f.filled:parseD(val("cF"));if(!(size>0))return"Enter a size above zero.";if(!filled)return"Enter the date it was filled.";
+  const r=f?S.fuel.find(x=>x.id===f.id)||f:{id:newId()},k=val("cK");Object.assign(r,{kind:k,label:val("cL").trim().slice(0,60),size,level:+val("cV"),filled,stabilized:k==="gas"&&$("#cT").checked,stabMonths:Math.min(36,Math.max(1,parseInt(val("cM"))||12))});
+  if(!S.fuel.includes(r))S.fuel.push(r);Store.save("fuel");toast(f?"Container updated":"Container added")},
+  Object.assign({ready(){const sync=()=>{const g=val("cK")==="gas";$("#cG").style.display=g?"grid":"none";$("#cS").parentNode.firstChild.textContent=g?"Size in gallons":"Size in lb"};$("#cK").onchange=sync;sync();
+   $("#dlg").querySelectorAll("[data-pre]").forEach(b=>b.addEventListener("click",()=>{const p=PRESETS[b.dataset.pre];$("#cK").value=p[0];$("#cL").value=p[1];$("#cS").value=p[2];sync()}))}},
+   f?{del:"Delete this container",onDel(){S.fuel=S.fuel.filter(x=>x.id!==f.id);Store.save("fuel");toast("Container deleted","Undo",()=>{S.fuel.push(f);Store.save("fuel")})}}:{}))}
+function unitForm(){const s=S.settings,m=h1d(totalHours(false));
+ sheet("Your generator",F("uS","Serial number","text",s.serial||"",'autocomplete="off"')+`<div class="g2">${F("uP","Bought","date",s.purchaseDate?dIn(s.purchaseDate):"")}${F("uV","In service since","date",s.serviceDate?dIn(s.serviceDate):"")}</div>`+F("uM","Hour meter","number",m,numIn)+`<p class="muted">The in service date starts the calendar for anything never marked done. If the generator's own display shows run hours, enter that number to match it.</p>`,"Save",()=>{
+  s.serial=val("uS").trim().slice(0,80);const keep=(v,old)=>old&&v===dIn(old)?old:parseD(v);s.purchaseDate=keep(val("uP"),s.purchaseDate);s.serviceDate=keep(val("uV"),s.serviceDate);
+  const n=parseFloat(val("uM"));if(n>=0&&val("uM")!==m)s.hourAdj=Math.round((n-loggedHours())*1000)/1000;
+  S.settings=s;Store.save("settings");toast("Saved")})}
+
+setInterval(tick,1000);setInterval(()=>{if(live&&!$("#dlg").open&&!document.hidden)render()},60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&live)render()});
+if("serviceWorker" in navigator&&/^https/.test(location.protocol))window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+boot();
+</script>
+</body>
+</html>

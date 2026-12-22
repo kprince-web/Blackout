@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/lamp/{key} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    // Steady: each person's own habits and daily check-ins
+    match /users/{uid}/habits/{id} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /users/{uid}/days/{day} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    // Topset: each person's own workouts and settings
+    match /users/{uid}/topset_sessions/{id} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /users/{uid}/topset_meta/{id} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    // Blackout: each person's own generator log
+    match /users/{uid}/blackout_runs/{id} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /users/{uid}/blackout_meta/{id} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
