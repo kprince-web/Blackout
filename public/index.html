@@ -8,8 +8,8 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#18203F">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" type="image/png" href="favicon-32.png">
+<link rel="apple-touch-icon" href="app-180.png">
+<link rel="icon" type="image/png" href="fav-32.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Blackout">
@@ -467,7 +467,7 @@ function vGuide(){const tabs=[["run","How to run"],["fix","Won't start"],["specs
  return `<div class="page">${head("Guide","Predator 11,500 watt tri-fuel, #72614",phase!=="in"||!live?`<button class="btn" id="gback" data-go="home">Back</button>`:"")}<div class="chips seg">${tabs.map(t=>`<button class="chip" id="gt-${t[0]}" data-gt="${t[0]}" aria-pressed="${guideTab===t[0]}">${t[1]}</button>`).join("")}</div>${guideTab==="specs"?`<div class="sec" style="padding-top:0">${SPECS}</div>`:`<div class="warn">${CO_WARN}</div>${guideTab==="run"?guideRun():guideFix()}`}</div>`}
 function vSettings(){const s=S.settings;
  return `<div class="page">${head("Settings",esc(user&&user.email||""),`<button class="btn" id="back" data-go="home">Back</button>`)}<div class="sec" style="padding-top:0"><h2>Your generator</h2><div class="row"><span>Serial number</span><b>${esc(s.serial||"Not set")}</b></div><div class="row"><span>Bought</span><b>${s.purchaseDate?fDate(s.purchaseDate):"Not set"}</b></div><div class="row"><span>In service since</span><b>${s.serviceDate?fDate(s.serviceDate):"Not set"}</b></div><div class="row"><span>Hour meter</span><b>${h1d(totalHours(true))}</b></div><button class="btn wide" id="unit" data-act="unit" style="margin-top:8px">Edit</button></div><div class="sec"><h2>Backup</h2><p class="muted">Your log syncs to your Google account. A backup file is an extra copy of your own.</p><button class="btn wide" id="exp" data-act="export" style="margin:12px 0">Save a backup file</button><p class="muted" style="margin-bottom:12px">Restoring adds missing runs and never erases anything.</p>${importBox()}</div><div class="sec"><button class="btn wide" id="so" data-act="signout">${armed==="so"?"Tap again to sign out":"Sign out"}</button></div></div>`}
-function vGate(){const g=`<button class="link" id="gguide" data-go="guide">Read the operating guide</button>`,ic=`<img src="icon-192.png" alt="">`;
+function vGate(){const g=`<button class="link" id="gguide" data-go="guide">Read the operating guide</button>`,ic=`<img src="app-192.png" alt="">`;
  if(phase==="out")return `<div class="gate">${ic}<h1>Blackout</h1><p>Hours, service, fuel and an outage checklist for your generator. Sign in so your log is safe and the same on every device.</p><button class="btn big go wide" id="signin" data-act="signin">Sign in with Google</button>${signErr?`<p class="due" role="alert">${esc(signErr)}</p>`:""}${g}</div>`;
  if(phase==="broken")return `<div class="gate">${ic}<h1>Blackout</h1><p>The app couldn't load. Check your connection, then open it again.</p>${g}</div>`;
  return `<div class="gate">${ic}<p class="muted">${syncErr||slow?"Can't reach your log. Check your connection, then open the app again.":"Loading your log"}</p>${syncErr||slow?g:""}</div>`}

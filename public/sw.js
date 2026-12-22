@@ -1,9 +1,9 @@
 /* Blackout service worker: keeps the app on the phone so it opens fast and works offline.
    Bump CACHE when the files in vendor/ change. The log syncs through Firebase, not this cache. */
-const CACHE = 'blackout-v1'
+const CACHE = 'blackout-v2'
 // No 'index.html' here: Cloudflare redirects it to '/', and iPhone Safari won't open a page a service worker
 // serves with a redirect on it ("Response served by service worker has redirections").
-const SHELL = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'favicon-32.png',
+const SHELL = ['./', 'manifest.webmanifest', 'app-180.png', 'app-192.png', 'app-512.png', 'fav-32.png',
   'fonts/bricolage.woff2', 'fonts/b612-mono-700.woff2',
   'vendor/firebase-app-compat.js', 'vendor/firebase-auth-compat.js', 'vendor/firebase-firestore-compat.js']
 
